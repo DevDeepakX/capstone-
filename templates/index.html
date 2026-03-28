@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction of Machine Failure</title>
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar glass-effect">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-cogs"></i> PMF System</h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-target="dashboard"><i class="fas fa-home"></i> <span>Dashboard</span></li>
+                <li data-target="moments"><i class="fas fa-chart-bar"></i> <span>Moments Analysis</span></li>
+                <li data-target="covariance"><i class="fas fa-th"></i> <span>Covariance Analysis</span></li>
+                <li data-target="markov"><i class="fas fa-project-diagram"></i> <span>Markov Chain Model</span></li>
+                <li data-target="crosscorr"><i class="fas fa-wave-square"></i> <span>Cross-Correlation</span></li>
+                <li data-target="transferfunc"><i class="fas fa-random"></i> <span>Transfer Function</span></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar glass-effect">
+                <h1>Industrial Machine Failure Prediction</h1>
+                <div class="user-info">
+                    <span class="status-indicator"></span> System Active
+                </div>
+            </header>
+
+            <div class="content-area">
+                
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="module-section active glass-effect">
+                    <h2><i class="fas fa-chart-pie"></i> Final Prediction System</h2>
+                    <p>Combine outputs and predict the overall machine health status.</p>
+                    <button class="btn btn-primary" onclick="runPrediction()">Run Complete Diagnostics</button>
+                    
+                    <div id="predictionResult" class="result-card hidden">
+                        <h3>Risk Level Assessment</h3>
+                        <div class="risk-badge" id="riskBadge">Evaluating...</div>
+                        <p id="recommendationText" class="recommendation"></p>
+                    </div>
+                </section>
+
+                <!-- Moments Section -->
+                <section id="moments" class="module-section glass-effect hidden">
+                    <h2><i class="fas fa-chart-bar"></i> Moments Analysis</h2>
+                    <p>Compute Statistical moments of failure time datasets.</p>
+                    <button class="btn btn-primary" onclick="fetchMoments()">Analyze Dataset</button>
+                    
+                    <div class="grid-2col hidden mt-4" id="momentsResults">
+                        <div class="card glass-effect">
+                            <h3>Statistical Moments</h3>
+                            <ul>
+                                <li><strong>Mean:</strong> <span id="m_mean">--</span></li>
+                                <li><strong>Variance:</strong> <span id="m_var">--</span></li>
+                                <li><strong>Skewness:</strong> <span id="m_skew">--</span></li>
+                                <li><strong>Kurtosis:</strong> <span id="m_kurt">--</span></li>
+                            </ul>
+                            <div class="alert" id="m_interp"></div>
+                        </div>
+                        <div class="card glass-effect">
+                            <h3>Histogram (Machine Stability)</h3>
+                            <img id="m_histogram" src="" alt="Histogram" class="responsive-img"/>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Covariance Section -->
+                <section id="covariance" class="module-section glass-effect hidden">
+                    <h2><i class="fas fa-th"></i> Covariance Analysis</h2>
+                    <p>Analyze sensor correlation.</p>
+                    <button class="btn btn-primary" onclick="fetchCovariance()">Compute Covariance Matrix</button>
+                    
+                    <div class="grid-1col hidden mt-4" id="covResults">
+                        <div class="card glass-effect">
+                            <h3>Heatmap Visualization</h3>
+                            <img id="cov_heatmap" src="" alt="Covariance Heatmap" class="responsive-img"/>
+                            <div class="alert mt-2" id="cov_interp"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Markov Section -->
+                <section id="markov" class="module-section glass-effect hidden">
+                    <h2><i class="fas fa-project-diagram"></i> Markov Chain Model</h2>
+                    <div class="input-group">
+                        <label>Prediction Steps (N):</label>
+                        <input type="number" id="markovSteps" value="5" min="1" max="50">
+                    </div>
+                    <button class="btn btn-primary mt-2" onclick="fetchMarkov()">Simulate State Transitions</button>
+                    
+                    <div class="card glass-effect hidden mt-4" id="markovResults">
+                        <div class="chart-container">
+                            <canvas id="markovChart"></canvas>
+                        </div>
+                        <div class="alert mt-2">
+                            Final Failure Probability: <strong id="m_final_prob">--</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Cross Corr Section -->
+                <section id="crosscorr" class="module-section glass-effect hidden">
+                    <h2><i class="fas fa-wave-square"></i> Cross-Correlation Analysis</h2>
+                    <button class="btn btn-primary" onclick="fetchCrossCorr()">Analyze Signal Delay</button>
+                    
+                    <div class="grid-1col hidden mt-4" id="corrResults">
+                        <div class="card glass-effect">
+                            <img id="corr_plot" src="" alt="Cross Correlation" class="responsive-img"/>
+                            <div class="alert mt-2" id="corr_interp"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Transfer Func Section -->
+                <section id="transferfunc" class="module-section glass-effect hidden">
+                    <h2><i class="fas fa-random"></i> Transfer Function Analysis</h2>
+                    <div class="input-group">
+                        <label>Numerator Coeffs (comma separated):</label>
+                        <input type="text" id="tfNum" value="1">
+                    </div>
+                    <div class="input-group mt-2">
+                        <label>Denominator Coeffs (comma separated):</label>
+                        <input type="text" id="tfDen" value="1, 2, 1">
+                    </div>
+                    <button class="btn btn-primary mt-2" onclick="fetchTransferFunc()">Check Stability</button>
+                    
+                    <div class="grid-2col hidden mt-4" id="tfResults">
+                        <div class="card glass-effect">
+                            <h3>Poles and Zeros</h3>
+                            <p><strong>Poles:</strong> <span id="tf_poles"></span></p>
+                            <p><strong>Zeros:</strong> <span id="tf_zeros"></span></p>
+                            <div class="alert mt-2" id="tf_stable"></div>
+                        </div>
+                        <div class="card glass-effect">
+                            <h3>Step Response</h3>
+                            <img id="tf_plot" src="" alt="Step Response" class="responsive-img"/>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
